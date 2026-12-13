@@ -411,7 +411,29 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
   .ft{grid-template-columns:1fr}
 }
 @media (max-width:340px){.grid{grid-template-columns:1fr}}
+
+/* ---------- 3D shed ---------- */
+.s3d{position:relative;border-radius:var(--r-xl);overflow:hidden;background:linear-gradient(160deg,#e9f0f6,#d4dee8);border:1px solid var(--line);aspect-ratio:16/8.4;min-height:380px}
+.s3d-stage,.s3d-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.s3d-stage canvas{opacity:0;transition:opacity .8s ease}
+.s3d.ready .s3d-stage canvas{opacity:1}
+.s3d-status{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.95rem;pointer-events:none}
+.s3d-start{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:none;align-items:center;gap:10px;border:0;cursor:pointer;font:600 .95rem var(--body);color:#fff;background:rgba(14,32,54,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:12px 22px;border-radius:99px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+.s3d.ready .s3d-start{display:inline-flex}
+.s3d.live .s3d-start{display:none}
+.s3d-start .i{width:20px;height:20px}
+.s3d:not(.live) .s3d-stage{cursor:pointer}
+.s3d-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:18px}
+.s3d-chips{display:flex;flex-wrap:wrap;gap:8px}
+.s3d-chip{border:1px solid var(--line);background:#fff;color:var(--ink);font:500 .9rem var(--body);padding:10px 16px;border-radius:99px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.s3d-chip:hover{border-color:#b3e2f8}
+.s3d-chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.s3d-cap{color:var(--muted);font-size:.95rem;max-width:560px;margin:0}
+.s3d-cap a{color:var(--blue-dk);font-weight:600}
+.s3d.failed .s3d-stage{display:none}
+@media (max-width:720px){.s3d{aspect-ratio:4/5;min-height:0;border-radius:var(--r-lg)}.s3d-chip{padding:9px 13px;font-size:.85rem}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 
@@ -419,6 +441,7 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
   <a href="#top" class="logo" aria-label="JS Traders home"><img src="images/logo-js-clear.png" alt="JS Traders logo" width="49" height="76"></a>
   <nav class="nav" id="nav">
     <a href="#systems">Systems</a>
+    <a href="#shed-3d">3D Shed</a>
     <a href="#products">Products</a>
     <a href="#air-cooler">Air Cooler</a>
     <a href="#why">Why Us</a>
@@ -503,6 +526,32 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
         <p>Industrial evaporative air coolers and their replacement parts, for poultry sheds, workshops, halls and other large spaces.</p>
         <span class="sys-more">View products <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
+    </div>
+  </div>
+</section>
+
+<section id="shed-3d">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><span class="badge light"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5v8l-9 5-9-5V8l9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Interactive 3D</span>
+      <h2>Walk Through a Complete <em>Broiler Shed</em></h2></div>
+      <p>A 36 m tunnel-ventilated shed fitted with the systems we supply: 4 pan feeding lines, 5 nipple drinking lines, butterfly cone fans and wet cooling pads. Drag to look around, or jump to a system below.</p>
+    </div>
+    <div class="s3d reveal" id="shed3d" role="region" aria-label="Interactive 3D model of a broiler shed with feeding lines, drinking lines, cone fans and cooling pads">
+      <div class="s3d-stage"></div>
+      <p class="s3d-status">Loading 3D shed…</p>
+      <button class="s3d-start" type="button"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5M13 10V8a2 2 0 0 1 4 0v4M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3l-3-5a2 2 0 0 1 3-2l2 2"/></svg>Tap to explore in 3D</button>
+      <noscript><img src="images/poultry-house.webp" alt="Broiler shed with automatic feeding and drinking lines" style="width:100%;height:100%;object-fit:cover"></noscript>
+    </div>
+    <div class="s3d-bar">
+      <div class="s3d-chips" role="group" aria-label="3D views">
+        <button class="s3d-chip" type="button" data-view="overview" aria-pressed="true" data-cap="Full shed: 4 feeding lines and 5 drinking lines run from the hoppers by the cooling pads to the fans at the far end.">Overview</button>
+        <button class="s3d-chip" type="button" data-view="feeding" aria-pressed="false" data-cap="Pan feeding lines: galvanised hopper, feed pipe with auger, grilled feed pans and the motor box at the end of each line. <a href='#products' data-go='feeding'>See feeding products</a>">Feeding Lines</button>
+        <button class="s3d-chip" type="button" data-view="drinking" aria-pressed="false" data-cap="Nipple drinking lines: pressure regulator with sight tube, square water pipe on a galvanised support pipe, nipples and drip cups. <a href='#products' data-go='drinking'>See drinking products</a>">Drinking Lines</button>
+        <button class="s3d-chip" type="button" data-view="fans" aria-pressed="false" data-cap="Butterfly cone fans pull air down the length of the shed. The flaps open when the fan runs and close when it stops. <a href='#products' data-go='ventilation'>See ventilation products</a>">Cone Fans</button>
+        <button class="s3d-chip" type="button" data-view="pads" aria-pressed="false" data-cap="Wet 7090 cellulose cooling pads cool the incoming air before the fans draw it over the birds. <a href='#products' data-go='ventilation'>See cooling pads</a>">Cooling Pads</button>
+      </div>
+      <p class="s3d-cap" aria-live="polite">Full shed: 4 feeding lines and 5 drinking lines run from the hoppers by the cooling pads to the fans at the far end.</p>
     </div>
   </div>
 </section>
@@ -1389,6 +1438,7 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
     b.addEventListener('click',function(){var c=g.classList.toggle('clip');b.textContent=c?'Show all '+n+' products':'Show fewer';b.setAttribute('aria-expanded',!c);if(c)g.scrollIntoView({block:'start'})});
     g.appendChild(b);
   });
+  window.__jsFilter=filter;
   document.querySelectorAll('[data-go]').forEach(function(a){a.addEventListener('click',function(){filter(a.dataset.go)})});
 
   var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'}):null;
@@ -1440,6 +1490,13 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
     }
     fetch('https://get.geojs.io/v1/ip/geo.json').then(function(r){return r.json()}).then(function(g){try{sessionStorage.setItem('jst_geo',JSON.stringify({city:g.city,country:g.country}))}catch(e){}send(g)}).catch(function(){send({})});
   })();
+})();
+</script>
+<script>
+(function(){var el=document.getElementById('shed3d');if(!el)return;var done=false;
+function go(){if(done)return;done=true;var s=document.createElement('script');s.type='module';s.src='js/shed3d.js?v=1';document.body.appendChild(s)}
+if('IntersectionObserver' in window){var o=new IntersectionObserver(function(es){if(es[0].isIntersecting){o.disconnect();go()}},{rootMargin:'600px 0px'});o.observe(el)}else{go()}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.s3d-cap a[data-go]');if(a&&window.__jsFilter){window.__jsFilter(a.dataset.go)}});
 })();
 </script>
 </body>
