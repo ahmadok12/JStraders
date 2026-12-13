@@ -546,8 +546,8 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
     <div class="s3d-bar">
       <div class="s3d-chips" role="group" aria-label="3D views">
         <button class="s3d-chip" type="button" data-view="overview" aria-pressed="true" data-cap="Full shed: 4 feeding lines and 5 drinking lines run from the hoppers by the cooling pads to the fans at the far end.">Overview</button>
-        <button class="s3d-chip" type="button" data-view="feeding" aria-pressed="false" data-cap="Pan feeding lines: galvanised hopper, feed pipe with auger, grilled feed pans and the motor box at the end of each line. <a href='#products' data-go='feeding'>See feeding products</a>">Feeding Lines</button>
-        <button class="s3d-chip" type="button" data-view="drinking" aria-pressed="false" data-cap="Nipple drinking lines: pressure regulator with sight tube, square water pipe on a galvanised support pipe, nipples and drip cups. <a href='#products' data-go='drinking'>See drinking products</a>">Drinking Lines</button>
+        <button class="s3d-chip" type="button" data-view="feeding" aria-pressed="false" data-cap="Pan feeding lines: feed flows down from the pipe into each grilled pan, where birds gather to eat. Hopper at the start, motor box at the end of each line. <a href='#products' data-go='feeding'>See feeding products</a>">Feeding Lines</button>
+        <button class="s3d-chip" type="button" data-view="drinking" aria-pressed="false" data-cap="Nipple drinking lines: birds stretch up to drink from the nipples while drip cups catch every drop. A pressure regulator heads each line. <a href='#products' data-go='drinking'>See drinking products</a>">Drinking Lines</button>
         <button class="s3d-chip" type="button" data-view="fans" aria-pressed="false" data-cap="Butterfly cone fans pull air down the length of the shed. The flaps open when the fan runs and close when it stops. <a href='#products' data-go='ventilation'>See ventilation products</a>">Cone Fans</button>
         <button class="s3d-chip" type="button" data-view="pads" aria-pressed="false" data-cap="Wet 7090 cellulose cooling pads cool the incoming air before the fans draw it over the birds. <a href='#products' data-go='ventilation'>See cooling pads</a>">Cooling Pads</button>
       </div>
@@ -1494,7 +1494,7 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
 </script>
 <script>
 (function(){var el=document.getElementById('shed3d');if(!el)return;var done=false;
-function go(){if(done)return;done=true;var s=document.createElement('script');s.type='module';s.src='js/shed3d.js?v=2';document.body.appendChild(s)}
+function go(){if(done)return;done=true;var s=document.createElement('script');s.type='module';s.src='js/shed3d.js?v=4';document.body.appendChild(s)}
 if('IntersectionObserver' in window){var o=new IntersectionObserver(function(es){if(es[0].isIntersecting){o.disconnect();go()}},{rootMargin:'600px 0px'});o.observe(el)}else{go()}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.s3d-cap a[data-go]');if(a&&window.__jsFilter){window.__jsFilter(a.dataset.go)}});
 })();
