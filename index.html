@@ -258,6 +258,25 @@ h2{font-family:var(--head);font-weight:700;font-size:clamp(2.2rem,4.2vw,3.7rem);
 .fg input,.fg select,.fg textarea{font:inherit;font-size:16px;min-height:48px;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);outline:none;transition:border-color .2s,background .2s;width:100%}
 .fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--blue);background:#fff}
 .c-form .btn{border:0;cursor:pointer;margin-top:6px;font-family:inherit}
+.c-form .btn[disabled]{opacity:.7;cursor:wait}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.f-err{color:#c62828;font-size:.9rem;min-height:0;margin:0 0 6px}
+.f-err:empty{display:none}
+.fg input[aria-invalid=true]{border-color:#e57373;background:#fff6f6}
+.c-form{display:flex;flex-direction:column}
+.f-done{flex:1;justify-content:center;text-align:center;padding:30px 6px;display:flex;flex-direction:column;align-items:center;animation:fin .4s ease;outline:none}
+.f-done[hidden]{display:none}
+@keyframes fin{from{opacity:0;transform:translateY(10px)}}
+.f-tick{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--blue-dk));color:#fff;box-shadow:0 14px 30px -10px rgba(26,159,227,.6);margin-bottom:22px}
+.f-tick svg{width:38px;height:38px}
+.f-done h3{font-family:var(--head);font-size:1.9rem;font-weight:600;line-height:1.15}
+.f-done>p{color:var(--muted);margin:10px 0 26px;max-width:420px}
+.f-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.f-actions .btn{margin-top:0}
+.btn-wa{background:#1fae5b;color:#fff;padding:14px 24px;min-height:52px}
+.btn-wa:hover{background:#18964d}
+.btn-line{background:#fff;border:1px solid var(--line)!important;color:var(--ink);padding:14px 24px;min-height:52px;margin-top:0!important}
+.f-done small{color:var(--muted);margin-top:16px;font-size:.82rem}
 .map{margin-top:20px;border-radius:var(--r-xl);overflow:hidden;height:340px;border:1px solid var(--line)}
 .map{position:relative}.map-btn{position:absolute;top:16px;left:16px;z-index:2;box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}
 .map iframe{width:100%;height:100%;border:0;filter:grayscale(.3)}
@@ -1262,20 +1281,38 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
           <div class="c-row"><span class="ring"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>Hours</small>Mon – Sat, 9:00 AM – 6:00 PM</div></div>
         </div>
       </div>
-      <form class="c-card c-form reveal" id="qform">
+      <form class="c-card c-form reveal" id="qform" novalidate>
+        <div id="qfields">
         <h3>Send an Inquiry</h3>
-        <p>Fill this in and it opens WhatsApp with your message ready to send.</p>
+        <p>Tell us what you need and our team will get back to you, usually the same working day.</p>
         <div class="row2">
-          <div class="fg"><label for="f-name">Your name</label><input id="f-name" required placeholder="Ali Khan"></div>
-          <div class="fg"><label for="f-city">City / farm location</label><input id="f-city" placeholder="Okara"></div>
+          <div class="fg"><label for="f-name">Your name *</label><input id="f-name" name="name" required autocomplete="name" placeholder="Ali Khan"></div>
+          <div class="fg"><label for="f-phone">Phone / WhatsApp *</label><input id="f-phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="03XX XXXXXXX"></div>
+        </div>
+        <div class="row2">
+          <div class="fg"><label for="f-email">Email (optional)</label><input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+          <div class="fg"><label for="f-city">City / farm location</label><input id="f-city" name="city" autocomplete="address-level2" placeholder="Okara"></div>
         </div>
         <div class="fg"><label for="f-topic">What do you need?</label>
-          <select id="f-topic">
+          <select id="f-topic" name="topic">
             <option>Ventilation System</option><option>Drinking System</option><option>Feeding System</option>
-            <option>Digital Equipment</option><option>Evaporative Air Cooler</option><option>Spare parts</option><option>Complete new shed</option>
+            <option>Digital Equipment</option><option>Evaporative Air Cooler</option><option>Spare parts</option><option>Complete new shed</option><option>Other</option>
           </select></div>
-        <div class="fg"><label for="f-msg">Details</label><textarea id="f-msg" rows="4" placeholder="e.g. 2 feeding lines for a 400 ft shed, or the part name and quantity"></textarea></div>
-        <button class="btn btn-blue" type="submit"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg> Send on WhatsApp <span class="dot"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        <div class="fg"><label for="f-msg">Details</label><textarea id="f-msg" name="message" rows="4" placeholder="e.g. 2 feeding lines for a 400 ft shed, or the part name and quantity"></textarea></div>
+        <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" name="website" tabindex="-1" autocomplete="off"></div>
+        <p class="f-err" id="ferr" role="alert"></p>
+        <button class="btn btn-blue" type="submit" id="fsend">Send Inquiry <span class="dot"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        </div>
+        <div class="f-done" id="fdone" hidden tabindex="-1">
+          <span class="f-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <h3 id="fdone-t">Thank you! Your inquiry has been sent.</h3>
+          <p id="fdone-p">Our team will contact you soon.</p>
+          <div class="f-actions">
+            <a class="btn btn-wa" id="fwa" href="#" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg> Open WhatsApp chat</a>
+            <button type="button" class="btn btn-line" id="fagain">Send another inquiry</button>
+          </div>
+          <small>WhatsApp is optional. Your inquiry has already reached us.</small>
+        </div>
       </form>
     </div>
     <div class="map reveal"><a class="btn btn-white map-btn" href="https://www.google.com/maps/search/?api=1&amp;query=46%2C47%20Power%20House%20Road%2C%20Ghalla%20Mandi%2C%20Okara%2C%20Punjab%2C%20Pakistan" target="_blank" rel="noopener">Open in Google Maps <span class="dot"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><iframe title="JS Traders location, Ghalla Mandi Okara" loading="lazy" src="https://www.google.com/maps?q=Power+House+Road,+Ghalla+Mandi,+Okara,+Punjab,+Pakistan&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
@@ -1315,6 +1352,7 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
 
 <script>
 (function(){
+  var LOG_URL='https://script.google.com/macros/s/AKfycbx2Hr-1UD1V1JWv_488R-cWsb60hELzOiUxWEClC4P-2DD2FuOMbsvPxMP4s78Ts34q/exec';
   var hdr=document.getElementById('hdr'),nav=document.getElementById('nav'),mb=document.getElementById('menuBtn');
   var fab=document.querySelector('.fab');function onScroll(){hdr.classList.toggle('scrolled',window.scrollY>60);fab.classList.toggle('show',window.scrollY>window.innerHeight*.7)}
   window.addEventListener('scroll',onScroll,{passive:true});onScroll();
@@ -1341,16 +1379,37 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
   var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'}):null;
   document.querySelectorAll('.reveal').forEach(function(el){io?io.observe(el):el.classList.add('in')});
 
-  document.getElementById('qform').addEventListener('submit',function(e){
+  var form=document.getElementById('qform'),send=document.getElementById('fsend'),ferr=document.getElementById('ferr');
+  function val(id){return document.getElementById(id).value.trim()}
+  form.addEventListener('submit',function(e){
     e.preventDefault();
-    var v=function(id){return document.getElementById(id).value.trim()};
-    var msg='Assalam o Alaikum, I am '+v('f-name')+(v('f-city')?' from '+v('f-city'):'')+'.\nInquiry: '+v('f-topic')+(v('f-msg')?'\n'+v('f-msg'):'');
-    window.open('https://wa.me/923039447337?text='+encodeURIComponent(msg),'_blank');
+    var nm=document.getElementById('f-name'),ph=document.getElementById('f-phone'),em=document.getElementById('f-email');
+    [nm,ph,em].forEach(function(i){i.removeAttribute('aria-invalid')});
+    var bad=[];
+    if(!nm.value.trim()) bad.push(nm);
+    if(ph.value.replace(/[^0-9]/g,'').length<10) bad.push(ph);
+    if(em.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())) bad.push(em);
+    if(bad.length){bad.forEach(function(i){i.setAttribute('aria-invalid','true')});ferr.textContent='Please enter your name and a valid phone number'+(bad.indexOf(em)>-1?' and email':'')+'.';bad[0].focus();return}
+    ferr.textContent='';
+    var g={};try{g=JSON.parse(sessionStorage.getItem('jst_geo')||'{}')}catch(x){}
+    var data={type:'inquiry',name:val('f-name'),phone:val('f-phone'),email:val('f-email'),city:val('f-city'),topic:val('f-topic'),message:val('f-msg'),website:val('f-web'),geoCity:g.city||'',geoCountry:g.country||''};
+    var msg='Assalam o Alaikum, I am '+data.name+(data.city?' from '+data.city:'')+'.\nInquiry: '+data.topic+(data.message?'\n'+data.message:'');
+    document.getElementById('fwa').href='https://wa.me/923039447337?text='+encodeURIComponent(msg);
+    send.disabled=true;send.firstChild.textContent='Sending… ';
+    function done(){
+      document.getElementById('fdone-t').textContent='Thank you, '+data.name.split(' ')[0]+'! Your inquiry has been sent.';
+      document.getElementById('fdone-p').textContent='Our team will contact you on '+data.phone+' soon, usually the same working day (Mon–Sat, 9 AM – 6 PM).';
+      document.getElementById('qfields').hidden=true;var d=document.getElementById('fdone');d.hidden=false;d.focus();
+      send.disabled=false;send.firstChild.textContent='Send Inquiry ';
+    }
+    function fail(){send.disabled=false;send.firstChild.textContent='Send Inquiry ';ferr.innerHTML='Sorry, we couldn\u2019t send that. Please check your internet, or <a href="'+document.getElementById('fwa').href+'" target="_blank" rel="noopener">send it on WhatsApp</a>.'}
+    if(!LOG_URL){fail();return}
+    fetch(LOG_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)}).then(done).catch(fail);
   });
+  document.getElementById('fagain').addEventListener('click',function(){form.reset();document.getElementById('fdone').hidden=true;document.getElementById('qfields').hidden=false;document.getElementById('f-name').focus()});
   document.getElementById('yr').textContent=new Date().getFullYear();
 
   /* Visitor log -> Google Sheet (city & country only, no IP stored) */
-  var LOG_URL='https://script.google.com/macros/s/AKfycbx2Hr-1UD1V1JWv_488R-cWsb60hELzOiUxWEClC4P-2DD2FuOMbsvPxMP4s78Ts34q/exec';
   (function(){
     if(!LOG_URL) return;
     var ua=navigator.userAgent||'';
@@ -1364,7 +1423,7 @@ footer{background:var(--navy);color:#b9c8da;margin:100px 14px 14px;border-radius
       if(navigator.sendBeacon){navigator.sendBeacon(LOG_URL,new Blob([body],{type:'text/plain'}))}
       else{fetch(LOG_URL,{method:'POST',mode:'no-cors',body:body})}
     }
-    fetch('https://get.geojs.io/v1/ip/geo.json').then(function(r){return r.json()}).then(send).catch(function(){send({})});
+    fetch('https://get.geojs.io/v1/ip/geo.json').then(function(r){return r.json()}).then(function(g){try{sessionStorage.setItem('jst_geo',JSON.stringify({city:g.city,country:g.country}))}catch(e){}send(g)}).catch(function(){send({})});
   })();
 })();
 </script>
