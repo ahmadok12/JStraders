@@ -8,6 +8,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const root = document.getElementById('shed3d');
 const section = document.getElementById('shed-3d');
@@ -17,7 +18,7 @@ const startBtn = root.querySelector('.s3d-start');
 const caption = section.querySelector('.s3d-cap');
 const chips = [...section.querySelectorAll('.s3d-chip')];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const V = 'v=4';
+const V = 'v=5';
 
 // Quality tier: phones/tablets get lighter shadows and no ambient-occlusion pass
 const HIGH = !matchMedia('(pointer: coarse)').matches && innerWidth >= 760;
@@ -228,6 +229,8 @@ const farmP = loader.loadAsync(`models/broiler-farm.glb?${V}`, onProg('farm')).t
     if (/^SM_Pan_/.test(o.name)) pans.push(o.getWorldPosition(v).clone());
     if (/^SM_Nipple_/.test(o.name)) nipples.push(o.getWorldPosition(v).clone());
   }
+  // the old nipple + cup model is replaced by the JS Traders saddle drinker built below
+  g.scene.children.filter((o) => /^SM_Nipple_/.test(o.name)).forEach((o) => g.scene.remove(o));
   scene.add(g.scene);
   instanceRepeats(g.scene);
   buildFeedAndWater();
@@ -266,9 +269,10 @@ function buildFeedAndWater() {
   feed.receiveShadow = true; feed.computeBoundingSphere();
   scene.add(feed);
   // water in every drip cup
-  const disc = new THREE.CircleGeometry(0.027, 20).rotateX(-Math.PI / 2);
+  buildDrinkers(m);
+  const disc = new THREE.CircleGeometry(0.0205, 24).rotateX(-Math.PI / 2).scale(1.45, 1, 1);
   const water = new THREE.InstancedMesh(disc, waterMat, nipples.length);
-  nipples.forEach((p, i) => water.setMatrixAt(i, m.makeTranslation(p.x, p.y - 0.094, p.z)));
+  nipples.forEach((p, i) => water.setMatrixAt(i, m.makeTranslation(p.x + CUP_X, p.y + WATER_Y, p.z)));
   water.computeBoundingSphere();
   scene.add(water);
   // moving pellets, falling drops, splash rings (only near the camera)
@@ -314,17 +318,57 @@ function updateFX(dt) {
     const t = dropT[i];
     if (t < 0.6) {                                    // drop swelling on the pin
       const s = 0.4 + t / 0.6 * 0.8;
-      drops.setMatrixAt(nd++, _fm.compose(_fp.set(p.x, p.y - 0.066 - s * 0.003, p.z), _fq, _fs.set(s, s * 1.25, s)));
+      drops.setMatrixAt(nd++, _fm.compose(_fp.set(p.x, p.y + PIN_Y - 0.002 - s * 0.003, p.z), _fq, _fs.set(s, s * 1.25, s)));
     } else if (t < 0.78) {                            // falling
       const u = (t - 0.6) / 0.18;
-      drops.setMatrixAt(nd++, _fm.compose(_fp.set(p.x, p.y - 0.07 - u * u * 0.024, p.z), _fq, _fs.set(0.9, 1.6, 0.9)));
+      drops.setMatrixAt(nd++, _fm.compose(_fp.set(p.x, p.y + PIN_Y - 0.006 - u * u * (PIN_Y - 0.006 - WATER_Y), p.z), _fq, _fs.set(0.9, 1.6, 0.9)));
     } else {                                          // ring spreading on the water
       const u = (t - 0.78) / 0.22;
-      splashes.setMatrixAt(ns++, _fm.compose(_fp.set(p.x, p.y - 0.0935, p.z), _fq, _fs.set(0.004 + u * 0.02, 1 - u, 0.004 + u * 0.02)));
+      splashes.setMatrixAt(ns++, _fm.compose(_fp.set(p.x, p.y + WATER_Y + 0.0005, p.z), _fq, _fs.set(0.004 + u * 0.02, 1 - u, 0.004 + u * 0.02)));
     }
   }
   drops.count = nd; drops.instanceMatrix.needsUpdate = true;
   splashes.count = ns; splashes.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- nipple drinker: red saddle clamp, yellow nipple with steel pin, side-arm oval drip cup ----------
+// Coordinates are relative to the centre of the square water pipe; the pipe runs along x.
+const PIN_Y = -0.045, WATER_Y = -0.0865, CUP_X = 0.012;
+function buildDrinkers(m) {
+  const red = new THREE.MeshStandardMaterial({ color: 0xe8401c, roughness: 0.36, side: THREE.DoubleSide });
+  const redDark = new THREE.MeshStandardMaterial({ color: 0x8e2209, roughness: 0.5 });
+  const yellow = new THREE.MeshStandardMaterial({ color: 0xf4c01a, roughness: 0.32 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd9dde0, metalness: 1, roughness: 0.25 });
+  const at = (geo, x, y, z) => geo.translate(x, y, z);
+  // saddle clamp around the pipe
+  const saddle = at(new THREE.BoxGeometry(0.034, 0.036, 0.031), 0.006, 0.004, 0);
+  // curved web from the saddle down to the arm
+  const web = new THREE.Shape();
+  web.moveTo(0.016, -0.0139); web.lineTo(0.0425, -0.0139); web.lineTo(0.0425, -0.031); web.lineTo(0.0355, -0.031);
+  web.quadraticCurveTo(0.033, -0.017, 0.016, -0.0139);
+  const webGeo = new THREE.ExtrudeGeometry(web, { depth: 0.009, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -0.0045);
+  // arm down to the cup
+  const arm = at(new THREE.BoxGeometry(0.0065, 0.056, 0.0085), 0.039, -0.058, 0);
+  // oval cup (a bowl stretched along the pipe)
+  const cup = new THREE.LatheGeometry([
+    [0, -0.094], [0.016, -0.0935], [0.021, -0.0905], [0.0238, -0.084], [0.0252, -0.075], [0.026, -0.068], [0.0272, -0.0675],
+  ].map(([r, y]) => new THREE.Vector2(r, y)), 32).scale(1.45, 1, 1).translate(CUP_X, 0, 0);
+  const redGeo = mergeGeometries([saddle, webGeo, arm, cup].map((g2) => g2.toNonIndexed()));
+  redGeo.computeVertexNormals();
+  const slot = at(new THREE.BoxGeometry(0.012, 0.0015, 0.009), 0.006, 0.0222, 0);
+  // yellow nipple body: collar, hex body, tapered tip
+  const yellowGeo = mergeGeometries([
+    at(new THREE.CylinderGeometry(0.0057, 0.0057, 0.003, 16), 0, -0.0145, 0),
+    at(new THREE.CylinderGeometry(0.0049, 0.0049, 0.016, 6), 0, -0.0235, 0),
+    at(new THREE.CylinderGeometry(0.0028, 0.0045, 0.004, 14), 0, -0.0335, 0),
+  ].map((g2) => g2.toNonIndexed()));
+  const pin = at(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0115, 8), 0, PIN_Y + 0.0057, 0);
+  for (const [geo, mat] of [[redGeo, red], [slot, redDark], [yellowGeo, yellow], [pin, steel]]) {
+    const im = new THREE.InstancedMesh(geo, mat, nipples.length);
+    nipples.forEach((p, i) => im.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
+    im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere();
+    scene.add(im);
+  }
 }
 
 // ---------- JS Traders branding: wall banners, hopper plates and an outdoor signboard ----------
@@ -592,7 +636,7 @@ function updateFlock(dt) {
       roll = Math.sin(t * 0.7 + i) * 0.03;
     } else if (mode === DRINK) {
       const k = Math.max(0, Math.sin(t * 4 + i));    // neck stretched up, pecking the nipple pin
-      pitch = 0.27 + k * 0.08;
+      pitch = 0.32 + k * 0.08;
       bob = k * 0.006;
     } else if (mode === IDLE) {
       pitch = Math.sin(t * 1.3) * 0.03;              // standing, looking around
