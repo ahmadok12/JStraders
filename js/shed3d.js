@@ -18,7 +18,7 @@ const startBtn = root.querySelector('.s3d-start');
 const caption = section.querySelector('.s3d-cap');
 const chips = [...section.querySelectorAll('.s3d-chip')];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const V = 'v=7';
+const V = 'v=8';
 
 // Quality tier: phones/tablets get lighter shadows and no ambient-occlusion pass
 const HIGH = !matchMedia('(pointer: coarse)').matches && innerWidth >= 760;
@@ -67,13 +67,14 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.47;
 controls.minDistance = 0.6;
-controls.maxDistance = 60;
+controls.maxDistance = 45;
 controls.enabled = false;
-controls.autoRotate = !reduce;
+controls.autoRotate = false;          // open on the inside view and hold still
 controls.autoRotateSpeed = 0.35;
 
 const VIEWS = {
-  overview: [[-3, 14, 13], [17, 0, -6]],
+  overview: [[3.4, 2.25, -3.7], [15, 0.3, -7.1]],
+  aerial:   [[-3, 14, 13], [17, 0, -6]],
   feeding:  [[8.53, 1.08, -4.22], [8.53, 0.03, -4.72]],
   drinking: [[7.75, 0.4, -3.02], [8.5, 0.27, -3.4]],
   fans:     [[30, 2.2, -4], [36, 1.3, -6.5]],
@@ -766,6 +767,29 @@ startBtn.addEventListener('click', activate);
 stage.addEventListener('click', activate);
 controls.addEventListener('start', () => { controls.autoRotate = false; tween = null; });
 
+// ---------- zoom slider (log scale: left = far, right = close) ----------
+const zRange = root.querySelector('.s3d-zrange');
+const ZMIN = controls.minDistance, ZMAX = controls.maxDistance;
+const distToSlider = (d) => 100 * Math.log(ZMAX / d) / Math.log(ZMAX / ZMIN);
+const sliderToDist = (v) => ZMAX * Math.pow(ZMIN / ZMAX, v / 100);
+let zDragging = false;
+function setZoom(dist) {
+  tween = null;
+  const dir = camera.position.clone().sub(controls.target);
+  camera.position.copy(controls.target).addScaledVector(dir.normalize(), Math.min(ZMAX, Math.max(ZMIN, dist)));
+}
+zRange.addEventListener('input', () => { activate(); setZoom(sliderToDist(+zRange.value)); });
+zRange.addEventListener('pointerdown', () => { zDragging = true; });
+addEventListener('pointerup', () => { zDragging = false; });
+const step = (k) => { activate(); setZoom(camera.position.distanceTo(controls.target) * k); };
+root.querySelector('.s3d-zin').addEventListener('click', () => step(0.75));
+root.querySelector('.s3d-zout').addEventListener('click', () => step(1 / 0.75));
+function syncZoom() {
+  if (zDragging) return;
+  const v = distToSlider(camera.position.distanceTo(controls.target));
+  if (Math.abs(+zRange.value - v) > 0.4) zRange.value = v.toFixed(1);
+}
+
 window.__shed3d = {
   get moving() { return !!tween; },
   look(p, t) { tween = null; controls.autoRotate = false; camera.position.set(...p); controls.target.set(...t); },
@@ -799,6 +823,7 @@ renderer.setAnimationLoop(() => {
     if (tween.t >= 1) tween = null;
   }
   controls.update();
+  syncZoom();
   if (wallS) wallS.visible = camera.position.z < 0;
   if (wallN) wallN.visible = camera.position.z > -12;
   updateFlock(reduce ? 0 : dt);
