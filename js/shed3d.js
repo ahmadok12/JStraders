@@ -18,7 +18,7 @@ const startBtn = root.querySelector('.s3d-start');
 const caption = section.querySelector('.s3d-cap');
 const chips = [...section.querySelectorAll('.s3d-chip')];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const V = 'v=5';
+const V = 'v=7';
 
 // Quality tier: phones/tablets get lighter shadows and no ambient-occlusion pass
 const HIGH = !matchMedia('(pointer: coarse)').matches && innerWidth >= 760;
@@ -230,7 +230,8 @@ const farmP = loader.loadAsync(`models/broiler-farm.glb?${V}`, onProg('farm')).t
     if (/^SM_Nipple_/.test(o.name)) nipples.push(o.getWorldPosition(v).clone());
   }
   // the old nipple + cup model is replaced by the JS Traders saddle drinker built below
-  g.scene.children.filter((o) => /^SM_Nipple_/.test(o.name)).forEach((o) => g.scene.remove(o));
+  for (const o of g.scene.children) if (/^SM_Hanger_/.test(o.name)) hangers.push(o.getWorldPosition(v).clone());
+  g.scene.children.filter((o) => /^SM_(Nipple|Hanger)_/.test(o.name)).forEach((o) => g.scene.remove(o));
   scene.add(g.scene);
   instanceRepeats(g.scene);
   buildFeedAndWater();
@@ -270,6 +271,8 @@ function buildFeedAndWater() {
   scene.add(feed);
   // water in every drip cup
   buildDrinkers(m);
+  buildHangers(m);
+  buildInlets();
   const disc = new THREE.CircleGeometry(0.0205, 24).rotateX(-Math.PI / 2).scale(1.45, 1, 1);
   const water = new THREE.InstancedMesh(disc, waterMat, nipples.length);
   nipples.forEach((p, i) => water.setMatrixAt(i, m.makeTranslation(p.x + CUP_X, p.y + WATER_Y, p.z)));
@@ -277,7 +280,7 @@ function buildFeedAndWater() {
   scene.add(water);
   // moving pellets, falling drops, splash rings (only near the camera)
   pellets = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.0045, 0), feedMat, MAX_PELLETS);
-  drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0055, 10, 8), dropMat, MAX_DROPS);
+  drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0036, 10, 8), dropMat, MAX_DROPS);
   splashes = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.08, 4, 20).rotateX(Math.PI / 2), waterMat, MAX_DROPS);
   for (const im of [pellets, drops, splashes]) {
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.count = 0; scene.add(im);
@@ -324,7 +327,7 @@ function updateFX(dt) {
       drops.setMatrixAt(nd++, _fm.compose(_fp.set(p.x, p.y + PIN_Y - 0.006 - u * u * (PIN_Y - 0.006 - WATER_Y), p.z), _fq, _fs.set(0.9, 1.6, 0.9)));
     } else {                                          // ring spreading on the water
       const u = (t - 0.78) / 0.22;
-      splashes.setMatrixAt(ns++, _fm.compose(_fp.set(p.x, p.y + WATER_Y + 0.0005, p.z), _fq, _fs.set(0.004 + u * 0.02, 1 - u, 0.004 + u * 0.02)));
+      splashes.setMatrixAt(ns++, _fm.compose(_fp.set(p.x, p.y + WATER_Y + 0.0005, p.z), _fq, _fs.set(0.004 + u * 0.018, 0.005 + 0.04 * (1 - u), 0.004 + u * 0.018)));
     }
   }
   drops.count = nd; drops.instanceMatrix.needsUpdate = true;
@@ -334,6 +337,7 @@ function updateFX(dt) {
 // ---------- nipple drinker: red saddle clamp, yellow nipple with steel pin, side-arm oval drip cup ----------
 // Coordinates are relative to the centre of the square water pipe; the pipe runs along x.
 const PIN_Y = -0.045, WATER_Y = -0.0865, CUP_X = 0.012;
+const hangers = [];
 function buildDrinkers(m) {
   const red = new THREE.MeshStandardMaterial({ color: 0xe8401c, roughness: 0.36, side: THREE.DoubleSide });
   const redDark = new THREE.MeshStandardMaterial({ color: 0x8e2209, roughness: 0.5 });
@@ -368,6 +372,78 @@ function buildDrinkers(m) {
     nipples.forEach((p, i) => im.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
     im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere();
     scene.add(im);
+  }
+}
+
+// ---------- line hanger: flat clip with a pointed top, round hole for the support pipe,
+// square hole for the water pipe and a split down the middle (origin = water pipe centre) ----------
+function buildHangers(m) {
+  const o = new THREE.Shape();                         // outline in (across the line, up)
+  o.moveTo(-0.022, -0.023); o.lineTo(0.022, -0.023);
+  o.lineTo(0.022, 0.038); o.quadraticCurveTo(0.026, 0.05, 0.025, 0.066);
+  o.lineTo(0.0075, 0.142); o.lineTo(-0.0075, 0.142); o.lineTo(-0.025, 0.066);
+  o.quadraticCurveTo(-0.026, 0.05, -0.022, 0.038); o.lineTo(-0.022, -0.023);
+  const round = new THREE.Path(); round.absarc(0, 0.065, 0.0166, 0, Math.PI * 2, true);
+  const square = new THREE.Path();
+  square.moveTo(-0.0125, -0.0125); square.lineTo(-0.0125, 0.0125); square.lineTo(0.0125, 0.0125); square.lineTo(0.0125, -0.0125); square.lineTo(-0.0125, -0.0125);
+  const slitA = new THREE.Path();                    // the split above the round hole
+  slitA.moveTo(-0.0008, 0.0845); slitA.lineTo(-0.0008, 0.138); slitA.lineTo(0.0008, 0.138); slitA.lineTo(0.0008, 0.0845); slitA.lineTo(-0.0008, 0.0845);
+  const slitB = new THREE.Path();                    // and between the two holes
+  slitB.moveTo(-0.0008, 0.0145); slitB.lineTo(-0.0008, 0.0465); slitB.lineTo(0.0008, 0.0465); slitB.lineTo(0.0008, 0.0145); slitB.lineTo(-0.0008, 0.0145);
+  o.holes.push(round, square, slitA, slitB);
+  const geo = new THREE.ExtrudeGeometry(o, { depth: 0.011, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0009, bevelSegments: 2, curveSegments: 24 })
+    .translate(0, 0, -0.0055).rotateY(-Math.PI / 2);  // plate stands across the line, pipes pass through it
+  const mat = new THREE.MeshStandardMaterial({ color: 0xe8401c, roughness: 0.36 });
+  const im = new THREE.InstancedMesh(geo, mat, hangers.length);
+  hangers.forEach((p, i) => im.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
+  im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere();
+  scene.add(im);
+}
+
+// ---------- side-wall air inlets: black box frame, bottom-hinged flap tipped inward, control cable ----------
+// Built in wall-local space (x along the wall, y up, z into the shed), then mirrored onto both side walls.
+function buildInlets() {
+  if (!wallS || !wallN) return;
+  const W = 0.6, H = 0.32, D = 0.1, Y = 1.86;
+  const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z).toNonIndexed();
+  const frame = mergeGeometries([
+    box(W + 0.06, 0.03, D, 0, H / 2 + 0.015, D / 2), box(W + 0.06, 0.03, D, 0, -H / 2 - 0.015, D / 2),   // tunnel
+    box(0.03, H, D, -W / 2 - 0.015, 0, D / 2), box(0.03, H, D, W / 2 + 0.015, 0, D / 2),
+    box(W + 0.12, 0.03, 0.016, 0, H / 2 + 0.045, D), box(W + 0.12, 0.03, 0.016, 0, -H / 2 - 0.045, D),    // flange
+    box(0.03, H + 0.12, 0.016, -W / 2 - 0.045, 0, D), box(0.03, H + 0.12, 0.016, W / 2 + 0.045, 0, D),
+    box(0.04, 0.05, 0.05, -W / 2 + 0.06, -H / 2 - 0.07, 0.07), box(0.04, 0.05, 0.05, W / 2 - 0.06, -H / 2 - 0.07, 0.07), // cable guides
+  ]);
+  // flap hinged along its bottom edge, top tipped 38° into the shed
+  const flap = new THREE.BoxGeometry(W - 0.02, H - 0.01, 0.01).translate(0, (H - 0.01) / 2, 0)
+    .rotateX(0.66).translate(0, -H / 2 + 0.005, D).toNonIndexed();
+  const blackGeo = mergeGeometries([frame, flap]);
+  const back = new THREE.PlaneGeometry(W, H).translate(0, 0, 0.004);                  // the opening, outside light behind the mesh
+  const rope = mergeGeometries([                                                     // rope from flap top down to the pulley
+    new THREE.CylinderGeometry(0.0025, 0.0025, 0.42, 6).translate(0, 0, 0).rotateX(-0.42).translate(0, -0.03, D + 0.13).toNonIndexed(),
+    new THREE.CylinderGeometry(0.0025, 0.0025, 0.42, 6).translate(0.012, 0, 0).rotateX(-0.42).translate(0, -0.03, D + 0.13).toNonIndexed(),
+  ]);
+  const pulley = new THREE.CylinderGeometry(0.018, 0.018, 0.014, 16).rotateX(Math.PI / 2).translate(0, -H / 2 - 0.1, 0.1);
+  const black = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.42 });
+  const backMat = new THREE.MeshStandardMaterial({ color: 0xb8c4cc, roughness: 1, emissive: 0x9fb0bb, emissiveIntensity: 0.35, map: canvasTex(64, (g, s2) => {
+    g.fillStyle = '#c9d3da'; g.fillRect(0, 0, s2, s2); g.strokeStyle = 'rgba(30,30,30,.7)'; g.lineWidth = 2;
+    for (let i = 0; i <= s2; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s2); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(s2, i); g.stroke(); }
+  }, [6, 3]) });
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.8 });
+  const xs = [];
+  for (let x = 2.2; x < 34.6; x += 2.4) xs.push(x);
+  const q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), mtx = new THREE.Matrix4();
+  for (const [wall, z, yaw] of [[wallN, -12 + 0.002, 0], [wallS, -0.002, Math.PI]]) {
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    for (const [geo, mat] of [[blackGeo, black], [back, backMat], [rope, ropeMat], [pulley, black]]) {
+      const im = new THREE.InstancedMesh(geo, mat, xs.length);
+      xs.forEach((x, i) => im.setMatrixAt(i, mtx.compose(new THREE.Vector3(x, Y, z), q, one)));
+      im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere();
+      wall.add(im);
+    }
+    // control cable running the length of the wall, through the pulleys
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 33.5, 6).rotateZ(Math.PI / 2), ropeMat);
+    cable.position.set(18.4, Y - H / 2 - 0.1, z + (yaw ? -0.11 : 0.11));
+    wall.add(cable);
   }
 }
 
@@ -447,8 +523,8 @@ async function buildBranding() {
   add(scene, banner, 3.7, 0.36, V3(0.24, 2.5, -6), V3(1, 0, 0));
   // along both side walls (children of the walls, so they hide with them in the cut-away view)
   for (const x of [7, 18, 29]) {
-    if (wallN) add(wallN, banner, 4.2, 0.41, V3(x, 2.05, -11.96), V3(0, 0, 1));
-    if (wallS) add(wallS, banner, 4.2, 0.41, V3(x, 2.05, -0.04), V3(0, 0, -1));
+    if (wallN) add(wallN, banner, 3.7, 0.36, V3(x, 2.46, -11.96), V3(0, 0, 1));
+    if (wallS) add(wallS, banner, 3.7, 0.36, V3(x, 2.46, -0.04), V3(0, 0, -1));
   }
   // logo plate on the sloping front face of each hopper
   const tilt = Math.atan(0.17 / 0.52);
@@ -690,7 +766,10 @@ startBtn.addEventListener('click', activate);
 stage.addEventListener('click', activate);
 controls.addEventListener('start', () => { controls.autoRotate = false; tween = null; });
 
-window.__shed3d = { get moving() { return !!tween; } };
+window.__shed3d = {
+  get moving() { return !!tween; },
+  look(p, t) { tween = null; controls.autoRotate = false; camera.position.set(...p); controls.target.set(...t); },
+};
 
 // ---------- size + render loop (only while visible) ----------
 function resize() {
